@@ -1,0 +1,56 @@
+Data attribution and terms
+===========================
+
+This project ("Mark where you patched") uses data from the Allen Mouse Brain
+Common Coordinate Framework (CCFv3), produced by the Allen Institute for Brain
+Science and made openly available for research use.
+
+The following files — and any data derived from them, including the atlas data
+embedded in `brain_atlas_viewer.html` — originate from the Allen Institute:
+
+  - structures.json          Structure ontology / brain-region tree
+                             (ontology_id 1, "adult mouse" structure graph)
+  - average_template_*.nrrd  CCF average template reference volume   [not committed]
+  - annotation/**            CCF annotation volume                    [not committed]
+  - atlas_cache/**           Per-slice data derived from the above    [not committed]
+
+These data are NOT covered by this repository's MIT license (see LICENSE).
+Their use is governed by the Allen Institute Terms of Use, and reuse must
+follow the Allen Institute Citation Policy:
+
+  Terms of Use:      https://alleninstitute.org/legal/terms-use/
+  Citation Policy:   https://alleninstitute.org/legal/citation-policy/
+
+
+How to cite (per the Allen Institute Citation Policy)
+-----------------------------------------------------
+The Citation Policy asks that you cite BOTH the data resource AND its primary
+publication, place the credit where the data is shown, and link back to the
+source.
+
+  Data resource (Universal Web Citation Format):
+
+    © 2017 Allen Institute for Brain Science. Allen Mouse Brain Common
+    Coordinate Framework (CCFv3). Available from: https://atlas.brain-map.org/
+
+  Primary publication:
+
+    Wang, Q., Ding, S.-L., Li, Y., et al. (2020). The Allen Mouse Brain Common
+    Coordinate Framework: A 3D Reference Atlas. Cell, 181(4), 936-953.e20.
+    https://doi.org/10.1016/j.cell.2020.04.007
+
+
+Source of the data
+-------------------
+  - CCF 2D atlas viewer:  https://atlas.brain-map.org/
+  - Mouse brain atlas:    https://mouse.brain-map.org/
+  - Structure ontology:   http://api.brain-map.org/api/v2/structure_graph_download/1.json
+  - Accessed via the AllenSDK ReferenceSpaceCache (reference space key
+    "annotation/ccf_2017"); see brain_atlas_viewer.py.
+
+
+Non-affiliation
+---------------
+This is an independent project. It is not affiliated with, endorsed by, or
+sponsored by the Allen Institute for Brain Science. All Allen Institute names,
+logos, and trademarks belong to the Allen Institute.

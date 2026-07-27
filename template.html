@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark where you patched</title>
+    <style>
+        {{STYLES_CONTENT}}
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="header-content">
+                <div>
+                    <h1 id="mainTitle">Mark where you patched</h1>
+                    <p id="subtitle">Allen CCF 3D Mouse Brain Atlas</p>
+                </div>
+                <div class="language-selector">
+                    <select id="languageSelect">
+                        <option value="en">English</option>
+                        <option value="zh">中文</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="search-section">
+                    <h3 id="searchLabel">Search Brain Regions</h3>
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="Enter region name or acronym">
+                        <button id="searchBtn"><span id="searchBtnText">Search</span></button>
+                    </div>
+                    <button id="clearSearchBtn" class="secondary-btn"><span id="clearSearchText">Clear</span></button>
+                    <div id="searchResults" class="search-results"></div>
+                </div>
+                
+                <div class="info-section">
+                    <h3>Info</h3>
+                    <div id="infoContent" class="info-content">
+                        <span id="clickPrompt">Click on image to view location info...</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content">
+                <div class="controls">
+                    <div class="control-group">
+                        <label id="sliceLabel" for="sliceSlider">Coronal Slice:</label>
+                        <div class="slider-container">
+                            <input type="range" id="sliceSlider" min="0" class="slider">
+                            <div id="sliceInfo" class="slice-info"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <input type="checkbox" id="contourToggle" checked>
+                        <label id="contourLabel" for="contourToggle">Show Contours</label>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button id="confirmBtn" class="primary-btn" disabled>
+                            <span id="confirmBtnText">Record Point</span>
+                        </button>
+                        <button id="clearBtn" class="secondary-btn">
+                            <span id="clearBtnText">Clear All</span>
+                        </button>
+                    </div>
+                    
+                    <div class="button-group">
+                        <div class="dropdown">
+                            <button class="dropdown-btn">
+                                <span id="exportBtnText">Export CSV</span>
+                            </button>
+                            <div class="dropdown-content">
+                                <a href="#" id="exportBtn">
+                                    <span id="exportBtnText">Export CSV</span>
+                                </a>
+                                <a href="#" id="exportJsonBtn">
+                                    <span id="exportJsonText">Export JSON</span>
+                                </a>
+                                <a href="#" id="importJsonBtn">
+                                    <span id="importJsonText">Import JSON</span>
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <div class="dropdown">
+                            <button class="dropdown-btn">
+                                <span id="exportImageText">Export Image</span>
+                            </button>
+                            <div class="dropdown-content">
+                                <a href="#" id="exportImageBtn">
+                                    <span id="exportImageText">Export PNG</span>
+                                </a>
+                                <a href="#" id="exportSvgBtn">
+                                    <span id="exportSvgText">Export SVG</span>
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <button id="resetZoomBtn" class="secondary-btn">
+                            <span id="resetZoomText">Reset Zoom</span>
+                        </button>
+                        
+                        <button id="settingsBtn" class="secondary-btn">
+                            <span id="settingsText">Settings</span>
+                        </button>
+                    </div>
+                    
+                    <div id="zoomIndicator" class="zoom-indicator">Zoom: 100%</div>
+                </div>
+                
+                <div id="plotDiv" class="plot-container"></div>
+                
+                <div class="table-container">
+                    <h3>Recorded Points</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Slice</th>
+                                    <th>AP (mm)</th>
+                                    <th>DV (mm)</th>
+                                    <th>ML (mm)</th>
+                                    <th>Acronym</th>
+                                    <th>Region</th>
+                                    <th>Note</th>
+                                    <th>Time</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordTableBody">
+                                <tr>
+                                    <td colspan="10" style="text-align: center; color: #999;" id="noRecordText">No records</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>
+                Atlas data: &copy; 2017 Allen Institute for Brain Science &mdash; Allen Mouse Brain
+                Common Coordinate Framework (CCFv3). Available from
+                <a href="https://atlas.brain-map.org/" target="_blank" rel="noopener">atlas.brain-map.org</a>.
+                Please cite Wang et al., <em>Cell</em> 2020 (doi:10.1016/j.cell.2020.04.007), used under the
+                <a href="https://alleninstitute.org/legal/terms-use/" target="_blank" rel="noopener">Allen Institute Terms of Use</a>.
+                Not affiliated with the Allen Institute.
+            </p>
+        </footer>
+    </div>
+    
+    <!-- 备注输入模态框 -->
+    <div id="noteModal" class="modal">
+        <div class="modal-content">
+            <h3>Add Note</h3>
+            <textarea id="noteInput" placeholder="Enter note for this point (optional)" maxlength="200"></textarea>
+            <div class="char-count"><span id="charCount">0</span>/200</div>
+            <div class="modal-buttons">
+                <button id="modalConfirmBtn" class="primary-btn">Confirm</button>
+                <button id="modalCancelBtn" class="secondary-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 编辑备注模态框 -->
+    <div id="editNoteModal" class="modal">
+        <div class="modal-content">
+            <h3>Edit Note</h3>
+            <textarea id="editNoteInput" placeholder="Edit note for this point" maxlength="200"></textarea>
+            <div class="char-count"><span id="editCharCount">0</span>/200</div>
+            <div class="modal-buttons">
+                <button id="editModalConfirmBtn" class="primary-btn">Save</button>
+                <button id="editModalCancelBtn" class="secondary-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 导入JSON模态框 -->
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <h3>Import JSON Data</h3>
+            <p>Select a previously exported JSON file to import recorded points.</p>
+            <input type="file" id="jsonFileInput" accept=".json">
+            <div class="modal-buttons">
+                <button id="importModalConfirmBtn" class="primary-btn">Import</button>
+                <button id="importModalCancelBtn" class="secondary-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 设置模态框 -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content settings-modal">
+            <h3>Appearance Settings</h3>
+            
+            <div class="settings-group">
+                <h4>Colors</h4>
+                <div class="setting-item">
+                    <label for="currentClickColor">Current Click Color:</label>
+                    <input type="color" id="currentClickColor" value="#FF0000">
+                </div>
+                <div class="setting-item">
+                    <label for="recordedPointColor">Recorded Point Color:</label>
+                    <input type="color" id="recordedPointColor" value="#00FF00">
+                </div>
+                <div class="setting-item">
+                    <label for="contourColor">Contour Color:</label>
+                    <input type="color" id="contourColor" value="#0000FF">
+                </div>
+            </div>
+            
+            <div class="settings-group">
+                <h4>Marker Symbols</h4>
+                <div class="setting-item">
+                    <label for="currentClickSymbol">Current Click Symbol:</label>
+                    <select id="currentClickSymbol">
+                        <option value="circle">Circle</option>
+                        <option value="square">Square</option>
+                        <option value="diamond">Diamond</option>
+                        <option value="cross">Cross</option>
+                        <option value="x">X</option>
+                        <option value="star">Star</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="recordedPointSymbol">Recorded Point Symbol:</label>
+                    <select id="recordedPointSymbol">
+                        <option value="circle">Circle</option>
+                        <option value="square">Square</option>
+                        <option value="diamond">Diamond</option>
+                        <option value="cross">Cross</option>
+                        <option value="x">X</option>
+                        <option value="star">Star</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="settings-group">
+                <h4>Sizes</h4>
+                <div class="setting-item">
+                    <label for="currentClickSize">Current Click Size:</label>
+                    <input type="number" id="currentClickSize" min="5" max="30" value="12">
+                </div>
+                <div class="setting-item">
+                    <label for="recordedPointSize">Recorded Point Size:</label>
+                    <input type="number" id="recordedPointSize" min="5" max="30" value="10">
+                </div>
+                <div class="setting-item">
+                    <label for="contourWidth">Contour Width:</label>
+                    <input type="number" id="contourWidth" min="0.5" max="5" step="0.5" value="1">
+                </div>
+            </div>
+            
+            <div class="modal-buttons">
+                <button id="settingsModalConfirmBtn" class="primary-btn">Apply</button>
+                <button id="settingsModalCancelBtn" class="secondary-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 导出图像模态框 -->
+    <div id="exportImageModal" class="modal">
+        <div class="modal-content">
+            <h3>Export Image Options</h3>
+            
+            <div class="export-options">
+                <div class="option-item">
+                    <input type="checkbox" id="exportWithTemplate" checked>
+                    <label for="exportWithTemplate">Include Template</label>
+                </div>
+                <div class="option-item">
+                    <input type="checkbox" id="exportWithContours" checked>
+                    <label for="exportWithContours">Include Contours</label>
+                </div>
+                <div class="option-item">
+                    <input type="checkbox" id="exportWithPoints" checked>
+                    <label for="exportWithPoints">Include Points</label>
+                </div>
+                <div class="option-item">
+                    <input type="checkbox" id="exportCurrentSliceOnly">
+                    <label for="exportCurrentSliceOnly">Current Slice Only</label>
+                </div>
+            </div>
+            
+            <div class="modal-buttons">
+                <button id="exportImageModalConfirmBtn" class="primary-btn">Export</button>
+                <button id="exportImageModalCancelBtn" class="secondary-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 导出SVG模态框 -->
+    <div id="exportSvgModal" class="modal">
+        <div class="modal-content">
+            <h3>Export SVG Options</h3>
+            
+            <div class="export-options">
+                <div class="option-item">
+                    <input type="checkbox" id="svgIncludeBackground" checked>
+                    <label for="svgIncludeBackground">Include Background</label>
+                </div>
+                <div class="option-item">
+                    <input type="checkbox" id="svgIncludePoints" checked>
+                    <label for="svgIncludePoints">Include Points</label>
+                </div>
+                <div class="option-item">
+                    <input type="checkbox" id="svgCurrentSliceOnly">
+                    <label for="svgCurrentSliceOnly">Current Slice Only</label>
+                </div>
+                <div class="option-item">
+                    <label for="svgStrokeWidth">Stroke Width:</label>
+                    <input type="number" id="svgStrokeWidth" min="0.5" max="5" step="0.5" value="1">
+                </div>
+            </div>
+            
+            <div class="modal-buttons">
+                <button id="exportSvgModalConfirmBtn" class="primary-btn">Export</button>
+                <button id="exportSvgModalCancelBtn" class="secondary-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.plot.ly/plotly-2.20.0.min.js"></script>
+    <script>
+        // 全局变量
+        const resolution = {{RESOLUTION}};
+        const templateShape = {{TEMPLATE_SHAPE}};
+        const slicesData = {{SLICES_DATA}};
+        const structureTree = {{STRUCTURE_TREE}};
+        
+        {{SCRIPT_CONTENT}}
+    </script>
+</body>
+</html>

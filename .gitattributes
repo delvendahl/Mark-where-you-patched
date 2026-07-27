@@ -1,0 +1,15 @@
+# Normalize line endings across platforms.
+# Store text files with LF in the repo and check them out with LF,
+# which silences the "LF will be replaced by CRLF" warnings on Windows.
+* text=auto eol=lf
+
+# Treat known binary formats as binary (never convert EOLs or diff them).
+*.nrrd  binary
+*.pkl   binary
+*.npz   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.ipynb binary
