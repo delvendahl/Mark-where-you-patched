@@ -17,7 +17,7 @@ results as CSV / JSON / image / SVG.
 - Click to identify the region and read pixel / CCF (µm) / Bregma (mm) coordinates
 - Record points with notes; edit and delete them in a table
 - Export to CSV, JSON, image (PNG), and SVG; import previously exported JSON
-- Bilingual UI (English / 中文)
+- Multilingual UI (English / 中文 / Deutsch / Français / Italiano)
 
 ## Quick start
 
