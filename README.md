@@ -21,7 +21,7 @@ results as CSV / JSON / image / SVG.
 
 ## Quick start
 
-No build needed to *use* the app — just open the prebuilt, self-contained page:
+No build needed to *use* the app — just download (or save as...) and open the prebuilt, self-contained page:
 
 ```text
 brain_atlas_viewer.html
