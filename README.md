@@ -21,7 +21,7 @@ results as CSV / JSON / image / SVG.
 
 ## Quick start
 
-No build needed to *use* the app — just download the raw html file and open the prebuilt, self-contained page:
+No build needed to *use* the app — just download the raw html file in the [Releases](https://github.com/Simmler-lab/Mark-where-you-patched/releases/tag/raw_html) and open the prebuilt, self-contained page:
 
 ```text
 brain_atlas_viewer.html
