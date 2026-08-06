@@ -9,6 +9,20 @@ results as CSV / JSON / image / SVG.
 > This tool is built on public data from the Allen Institute for Brain Science.
 > It is an independent project and is **not affiliated with or endorsed by** the
 > Allen Institute. See [NOTICE](NOTICE) for data attribution and terms.
+## Our Paper
+
+[BiorXiv](https://www.biorxiv.org/content/10.64898/2026.07.31.741703v1)
+
+> **Mapping excitatory synaptic plasticity evoked by single-dose psilocybin in mice**  
+> Ziming Li, Crystal Weber, Francesca Sellitti, Linda D Simmler
+> doi: https://doi.org/10.64898/2026.07.31.741703
+
+If you find this work useful, please cite:
+
+> Li, Z., Weber, C., Sellitti, F., & Simmler, L. D. (2026).
+> Mapping excitatory synaptic plasticity evoked by single-dose psilocybin in mice. bioRxiv.
+> <https://doi.org/10.64898/2026.07.31.741703>
+
 
 ## Features
 
