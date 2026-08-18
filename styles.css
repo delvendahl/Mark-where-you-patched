@@ -5,34 +5,34 @@
 
 :root {
     /* Surfaces */
-    --bg-base:        #0a1016;
-    --bg-surface:     #111a23;
-    --bg-surface-2:   #162231;
-    --bg-elevated:    #1b2a3b;
-    --bg-input:       #0f1821;
-    --bg-hover:       #1e3045;
+    --bg-base:        #f8fafc;
+    --bg-surface:     #ffffff;
+    --bg-surface-2:   #f1f5f9;
+    --bg-elevated:    #ffffff;
+    --bg-input:       #ffffff;
+    --bg-hover:       #e2e8f0;
 
     /* Borders */
-    --border:         #1f2e40;
-    --border-strong:  #2b3f57;
-    --border-focus:   #4cc2ff;
+    --border:         #cbd5e1;
+    --border-strong:  #94a3b8;
+    --border-focus:   #0284c7;
 
-    /* Allen-inspired accents */
-    --primary-color:  #4cc2ff;   /* Bright sky/cyan — keep name: script.js references it */
-    --primary-hover:  #7ad3ff;
-    --primary-deep:   #1e88c7;
-    --primary-soft:   rgba(76, 194, 255, 0.12);
-    --primary-ring:   rgba(76, 194, 255, 0.35);
+    /* Accents */
+    --primary-color:  #0284c7;
+    --primary-hover:  #0369a1;
+    --primary-deep:   #075985;
+    --primary-soft:   rgba(2, 132, 199, 0.12);
+    --primary-ring:   rgba(2, 132, 199, 0.35);
 
-    --accent-green:   #5ec785;   /* biological / success */
-    --accent-amber:   #e0b060;   /* edit */
-    --accent-coral:   #e8755d;   /* delete / danger */
+    --accent-green:   #16a34a;
+    --accent-amber:   #d97706;
+    --accent-coral:   #dc2626;
 
     /* Text */
-    --text-color:     #e6edf4;
-    --text-strong:    #ffffff;
-    --text-light:     #8fa0b3;   /* keep name: script.js references it */
-    --text-muted:     #5e7185;
+    --text-color:     #1e293b;
+    --text-strong:    #0f172a;
+    --text-light:     #475569;
+    --text-muted:     #64748b;
 
     /* Misc */
     --radius-sm: 4px;
@@ -62,11 +62,7 @@ body {
     line-height: 1.55;
     color: var(--text-color);
     min-height: 100vh;
-    background:
-        radial-gradient(circle at 15% -10%, rgba(76, 194, 255, 0.08), transparent 45%),
-        radial-gradient(circle at 100% 0%, rgba(94, 199, 133, 0.05), transparent 40%),
-        var(--bg-base);
-    background-attachment: fixed;
+    background: var(--bg-base);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -94,7 +90,7 @@ body {
     justify-content: space-between;
     gap: 24px;
     padding: 14px 28px;
-    background: rgba(10, 16, 22, 0.85);
+    background: rgba(255, 255, 255, 0.95);
     border-bottom: 1px solid var(--border);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
@@ -113,8 +109,8 @@ body {
     place-items: center;
     border-radius: 10px;
     background: linear-gradient(135deg, var(--primary-color), var(--primary-deep));
-    color: #06131e;
-    box-shadow: 0 0 0 1px rgba(76, 194, 255, 0.35), 0 0 28px rgba(76, 194, 255, 0.25);
+    color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.35), 0 2px 8px rgba(2, 132, 199, 0.2);
 }
 
 .brand-text h1 {
@@ -507,7 +503,7 @@ input[type="checkbox"]:focus-visible {
 
 .primary-btn {
     background: var(--primary-color);
-    color: #06131e;
+    color: #ffffff;
     border-color: var(--primary-color);
     font-weight: 600;
 }
