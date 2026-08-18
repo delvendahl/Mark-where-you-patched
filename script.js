@@ -317,10 +317,9 @@ function createPlot() {
     const hoverTextMatrix = [];
     const zDummy = [];
 
-    for (let i = 0; i < dvSize; i++) {
+    for (let dv = 0; dv < dvSize; dv++) {
         const hoverRow = [];
         const zRow = [];
-        const dv = dvSize - 1 - i; // DV = 0 (Dorsal) at top (y = 319)
 
         for (let ap = 0; ap < apSize; ap++) {
             const structureId = sliceData.annotation[ap][dv];
@@ -377,13 +376,12 @@ function createPlot() {
         const highlightX = [];
         const highlightY = [];
         
-        for (let i = 0; i < dvSize; i++) {
-            const dv = dvSize - 1 - i;
+        for (let dv = 0; dv < dvSize; dv++) {
             for (let ap = 0; ap < apSize; ap++) {
                 const structureId = sliceData.annotation[ap][dv];
                 if (structureId === searchHighlightedRegion) {
                     highlightX.push(ap);
-                    highlightY.push(i);
+                    highlightY.push(dv);
                 }
             }
         }
@@ -422,7 +420,7 @@ function createPlot() {
     // 已记录点标记
     const currentSlicePoints = recordedPoints.filter(p => p.pixel[2] === sliceData.index);
     const recordX = currentSlicePoints.map(p => p.pixel[0]); // AP
-    const recordY = currentSlicePoints.map(p => dvSize - 1 - p.pixel[1]); // Y plot = 319 - DV
+    const recordY = currentSlicePoints.map(p => p.pixel[1]); // DV
     const recordLabels = currentSlicePoints.map(p => p.id.toString());
     const recordHoverText = currentSlicePoints.map(p => 
         `<b>Point #${p.id}</b><br>${p.structure_acronym}<br>${p.structure_name}${p.note ? '<br>Note: ' + p.note : ''}`
@@ -464,7 +462,7 @@ function createPlot() {
     const yaxis = { 
         title: 'Dorsal-Ventral (pixels)',
         constrain: 'domain',
-        range: [0, dvSize - 1]
+        range: [dvSize - 1, 0]
     };
     
     if (currentXRange) xaxis.range = currentXRange;
@@ -504,8 +502,8 @@ function handleRelayout(eventdata) {
         currentXRange = [eventdata['xaxis.range[0]'], eventdata['xaxis.range[1]']];
         currentYRange = [eventdata['yaxis.range[0]'], eventdata['yaxis.range[1]']];
         
-        const xZoom = templateShape[0] / (currentXRange[1] - currentXRange[0]);
-        const yZoom = templateShape[1] / (currentYRange[1] - currentYRange[0]);
+        const xZoom = templateShape[0] / Math.abs(currentXRange[1] - currentXRange[0]);
+        const yZoom = templateShape[1] / Math.abs(currentYRange[1] - currentYRange[0]);
         zoomLevel = Math.min(xZoom, yZoom);
         updateZoomIndicator();
     }
@@ -523,7 +521,7 @@ plotDiv.addEventListener('wheel', function(e) {
         e.preventDefault();
         
         let xRange = currentXRange || [0, templateShape[0] - 1];
-        let yRange = currentYRange || [0, templateShape[1] - 1];
+        let yRange = currentYRange || [templateShape[1] - 1, 0];
         
         const rect = plotDiv.getBoundingClientRect();
         const mouseX = e.clientX - rect.left;
@@ -599,7 +597,7 @@ function resetZoom() {
     
     Plotly.relayout(plotDiv, {
         'xaxis.range': [0, templateShape[0] - 1],
-        'yaxis.range': [0, templateShape[1] - 1]
+        'yaxis.range': [templateShape[1] - 1, 0]
     });
 }
 
@@ -607,8 +605,7 @@ function handlePlotClick(data) {
     const point = data.points[0];
     
     const apPixel = Math.round(point.x);
-    const yPixelPlot = Math.round(point.y);
-    const dvPixel = templateShape[1] - 1 - yPixelPlot;
+    const dvPixel = Math.round(point.y);
     
     const sliceData = slicesData[currentSliceIdx];
     const mlSliceIdx = sliceData.index;
@@ -650,7 +647,7 @@ function handlePlotClick(data) {
         
         Plotly.restyle(plotDiv, {
             x: [[apPixel]],
-            y: [[yPixelPlot]]
+            y: [[dvPixel]]
         }, [traceIndex]);
         
         document.getElementById('confirmBtn').disabled = false;
@@ -1085,7 +1082,7 @@ function exportSingleSliceSvg(sliceIdx, includePoints, strokeWidth) {
             svgContent += `    <g id="recorded-points">\n`;
             currentSlicePoints.forEach(p => {
                 const x = p.pixel[0]; // AP
-                const y = templateShape[1] - 1 - p.pixel[1]; // Y plot
+                const y = p.pixel[1]; // DV
                 svgContent += `        <circle cx="${x}" cy="${y}" r="${appearanceSettings.recordedPointSize / 2}" 
            fill="${appearanceSettings.recordedPointColor}" stroke="white" stroke-width="1">
             <title>Point #${p.id}: ${p.structure_acronym}${p.note ? ' - ' + p.note : ''}</title>
