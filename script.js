@@ -24,8 +24,10 @@ const settingsModal = document.getElementById('settingsModal');
 const exportImageModal = document.getElementById('exportImageModal');
 const exportSvgModal = document.getElementById('exportSvgModal');
 
-// 设置滑块范围
+// 设置滑块范围 (ML 轴切片)
 document.getElementById('sliceSlider').max = slicesData.length - 1;
+currentSliceIdx = Math.floor(slicesData.length / 2);
+document.getElementById('sliceSlider').value = currentSliceIdx;
 
 // 外观设置
 let appearanceSettings = {
@@ -52,12 +54,12 @@ editNoteInput.addEventListener('input', function() {
 const translations = {
     'en': {
         mainTitle: 'Mark where you patched',
-        subtitle: 'Allen CCF 3D Mouse Brain Atlas',
+        subtitle: 'Allen CCF 3D Mouse Brain Atlas (Sagittal Contours)',
         searchLabel: 'Search Brain Regions',
         searchPlaceholder: 'Enter region name or acronym',
         searchBtn: 'Search',
         clearSearch: 'Clear',
-        sliceLabel: 'Coronal Slice',
+        sliceLabel: 'Sagittal Slice (ML)',
         showContours: 'Show Contours',
         confirmRecord: 'Record Point',
         clearAll: 'Clear All',
@@ -78,7 +80,7 @@ const translations = {
         goToSlice: 'Go to slice',
         region: 'Region',
         structureId: 'Structure ID',
-        pixelCoord: 'Pixel Coordinates',
+        pixelCoord: 'Pixel Coordinates (AP, DV, ML)',
         ccfCoord: 'CCF Coordinates (μm)',
         bregmaCoord: 'Bregma Coordinates (mm)',
         point: 'Point',
@@ -96,12 +98,12 @@ const translations = {
     },
     'zh': {
         mainTitle: 'Mark where you patched',
-        subtitle: 'Allen CCF 3D 小鼠脑图谱',
+        subtitle: 'Allen CCF 3D 小鼠脑图谱 (矢状面轮廓)',
         searchLabel: '搜索脑区',
         searchPlaceholder: '输入脑区名称或缩写',
         searchBtn: '搜索',
         clearSearch: '清除',
-        sliceLabel: '冠状切片',
+        sliceLabel: '矢状切片 (ML)',
         showContours: '显示轮廓',
         confirmRecord: '记录坐标',
         clearAll: '清除全部',
@@ -122,7 +124,7 @@ const translations = {
         goToSlice: '前往切片',
         region: '脑区',
         structureId: '结构ID',
-        pixelCoord: '像素坐标',
+        pixelCoord: '像素坐标 (AP, DV, ML)',
         ccfCoord: 'CCF坐标 (μm)',
         bregmaCoord: 'Bregma坐标 (mm)',
         point: '坐标点',
@@ -163,7 +165,6 @@ function updateLanguage(lang) {
     document.getElementById('exportImageText').textContent = t.exportImage;
     document.getElementById('exportSvgText').textContent = t.exportSvg;
     
-    // 更新表格
     updateTable();
     updateSliceInfo();
 }
@@ -177,7 +178,6 @@ function searchBrainRegion() {
         return;
     }
     
-    // 搜索匹配的脑区
     const matchedRegions = {};
     
     Object.entries(structureTree).forEach(([id, info]) => {
@@ -197,7 +197,7 @@ function searchBrainRegion() {
         return;
     }
     
-    // 查找每个匹配脑区出现的切片
+    // 查找每个匹配脑区出现的矢状面切片
     slicesData.forEach((sliceData, idx) => {
         Object.keys(matchedRegions).forEach(regionId => {
             const id = parseInt(regionId);
@@ -211,7 +211,6 @@ function searchBrainRegion() {
         });
     });
     
-    // 转换为数组并按出现频率排序
     currentSearchResults = Object.entries(matchedRegions)
         .map(([id, info]) => ({
             id: parseInt(id),
@@ -259,7 +258,6 @@ function displaySearchResults(results) {
 
 // 跳转到指定脑区
 function goToRegion(regionId, sliceIdx) {
-    // 查找slicesData数组中对应的索引
     const sliceDataIndex = slicesData.findIndex(s => s.index === sliceIdx);
     
     if (sliceDataIndex === -1) {
@@ -267,20 +265,15 @@ function goToRegion(regionId, sliceIdx) {
         return;
     }
     
-    // 切换到对应切片
     currentSliceIdx = sliceDataIndex;
     document.getElementById('sliceSlider').value = sliceDataIndex;
     
-    // 设置高亮的脑区
     searchHighlightedRegion = regionId;
     
-    // 更新显示
     updatePlot();
     
-    // 滚动到图表位置
     document.getElementById('plotDiv').scrollIntoView({ behavior: 'smooth', block: 'center' });
     
-    // 更新信息面板
     const regionInfo = structureTree[regionId];
     const t = translations[currentLanguage];
     document.getElementById('infoContent').innerHTML = `
@@ -289,8 +282,8 @@ function goToRegion(regionId, sliceIdx) {
             <span style="font-size: 1.2em; font-weight: 600;">${regionInfo.name}</span><br>
             <span style="color: var(--text-light);">(${regionInfo.acronym})</span><br><br>
             <strong>${t.structureId || 'Structure ID'}:</strong> ${regionId}<br>
-            <strong>Slice:</strong> ${sliceIdx}<br>
-            <strong>Bregma AP:</strong> ${slicesData[sliceDataIndex].bregma.toFixed(2)} mm
+            <strong>Slice (ML):</strong> ${sliceIdx}<br>
+            <strong>Bregma ML:</strong> ${slicesData[sliceDataIndex].bregma.toFixed(2)} mm
         </div>
     `;
 }
@@ -308,7 +301,6 @@ function clearSearch() {
 }
 
 function updateZoomIndicator() {
-    const t = translations[currentLanguage];
     document.getElementById('zoomIndicator').textContent = 
         `Zoom: ${Math.round(zoomLevel * 100)}%`;
 }
@@ -317,33 +309,42 @@ function createPlot() {
     const sliceData = slicesData[currentSliceIdx];
     const traces = [];
 
-    // 准备hover文本矩阵
+    const apSize = templateShape[0]; // 528 (AP)
+    const dvSize = templateShape[1]; // 320 (DV)
+
+    // 构建透明层以实现完美的 hover / click (AP x DV)
+    // hoverTextMatrix shape: [dvSize][apSize]
     const hoverTextMatrix = [];
-    for (let i = 0; i < templateShape[1]; i++) {
-        const row = [];
-        for (let j = 0; j < templateShape[2]; j++){
-            const yOriginal = templateShape[1] - 1 - i;
-            const structureId = sliceData.annotation[yOriginal][j];
+    const zDummy = [];
+
+    for (let i = 0; i < dvSize; i++) {
+        const hoverRow = [];
+        const zRow = [];
+        const dv = dvSize - 1 - i; // DV = 0 (Dorsal) at top (y = 319)
+
+        for (let ap = 0; ap < apSize; ap++) {
+            const structureId = sliceData.annotation[ap][dv];
             const structureInfo = structureTree[structureId] || {
                 name: 'Background',
                 acronym: ''
             };
             
-            // 创建hover文本
             const hoverText = structureInfo.acronym 
-                ? `<b>${structureInfo.name}</b><br>(${structureInfo.acronym})<br>ML: ${j} | DV: ${i}`
-                : `ML: ${j} | DV: ${i}`;
+                ? `<b>${structureInfo.name}</b><br>(${structureInfo.acronym})<br>AP: ${ap} | DV: ${dv}`
+                : `AP: ${ap} | DV: ${dv}`;
             
-            row.push(hoverText);
+            hoverRow.push(hoverText);
+            zRow.push(structureId > 0 ? 1 : 0);
         }
-        hoverTextMatrix.push(row);
+        hoverTextMatrix.push(hoverRow);
+        zDummy.push(zRow);
     }
     
-    // 模板图像（带脑区名称hover）
+    // 基础交互层：使用100%透明 Heatmap 响应鼠标 hover 和 click
     traces.push({
-        z: sliceData.template,
+        z: zDummy,
         type: 'heatmap',
-        colorscale: 'Greys',
+        colorscale: [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0)']],
         showscale: false,
         text: hoverTextMatrix,
         hovertemplate: '%{text}<extra></extra>',
@@ -356,10 +357,10 @@ function createPlot() {
                 family: 'Arial, sans-serif' 
             }
         },
-        name: 'brain'
+        name: 'Brain Regions'
     });
     
-    // 轮廓
+    // 轮廓线 trace
     if (showContours) {
         traces.push({
             x: sliceData.contours_x,
@@ -371,24 +372,23 @@ function createPlot() {
         });
     }
     
-    // 添加高亮脑区的覆盖层
+    // 高亮脑区
     if (searchHighlightedRegion !== null) {
         const highlightX = [];
         const highlightY = [];
         
-        for (let i = 0; i < templateShape[1]; i++) {
-            for (let j = 0; j < templateShape[2]; j++) {
-                const yOriginal = templateShape[1] - 1 - i;
-                const structureId = sliceData.annotation[yOriginal][j];
-                
+        for (let i = 0; i < dvSize; i++) {
+            const dv = dvSize - 1 - i;
+            for (let ap = 0; ap < apSize; ap++) {
+                const structureId = sliceData.annotation[ap][dv];
                 if (structureId === searchHighlightedRegion) {
-                    highlightX.push(j);
+                    highlightX.push(ap);
                     highlightY.push(i);
                 }
             }
         }
         
-        if (highlightX.length > 0){
+        if (highlightX.length > 0) {
             traces.push({
                 x: highlightX,
                 y: highlightY,
@@ -404,7 +404,7 @@ function createPlot() {
         }
     }
     
-    // 当前点击标记 - 始终添加这个trace，即使是空的
+    // 当前点击标记
     traces.push({
         x: [],
         y: [],
@@ -420,9 +420,9 @@ function createPlot() {
     });
     
     // 已记录点标记
-    const currentSlicePoints = recordedPoints.filter(p => p.pixel[0] === sliceData.index);
-    const recordX = currentSlicePoints.map(p => p.pixel[2]);
-    const recordY = currentSlicePoints.map(p => templateShape[1] - 1 - p.pixel[1]);
+    const currentSlicePoints = recordedPoints.filter(p => p.pixel[2] === sliceData.index);
+    const recordX = currentSlicePoints.map(p => p.pixel[0]); // AP
+    const recordY = currentSlicePoints.map(p => dvSize - 1 - p.pixel[1]); // Y plot = 319 - DV
     const recordLabels = currentSlicePoints.map(p => p.id.toString());
     const recordHoverText = currentSlicePoints.map(p => 
         `<b>Point #${p.id}</b><br>${p.structure_acronym}<br>${p.structure_name}${p.note ? '<br>Note: ' + p.note : ''}`
@@ -451,35 +451,35 @@ function createPlot() {
         name: 'Recorded Points'
     });
 
-   
-    
     const t = translations[currentLanguage];
     
     const xaxis = { 
-                    title: 'Medial-Lateral (pixels)',
-                    scaleanchor: 'y',
-                    scaleratio: 1,
-                    constrain: 'domain'
-                };
+        title: 'Anterior-Posterior (pixels)',
+        scaleanchor: 'y',
+        scaleratio: 1,
+        constrain: 'domain',
+        range: [0, apSize - 1]
+    };
     
     const yaxis = { 
-                    title: 'Dorsal-Ventral (pixels)',
-                    constrain: 'domain'
-                };
+        title: 'Dorsal-Ventral (pixels)',
+        constrain: 'domain',
+        range: [0, dvSize - 1]
+    };
     
     if (currentXRange) xaxis.range = currentXRange;
     if (currentYRange) yaxis.range = currentYRange;
     
     const layout = {
-        title: `${t.sliceLabel || 'Coronal Slice'} ${sliceData.index}<br>Bregma: ${sliceData.bregma.toFixed(2)} mm | CCF AP: ${sliceData.ccf_ap} μm`,
+        title: `${t.sliceLabel || 'Sagittal Slice'} ${sliceData.index} (ML: ${sliceData.ccf_ml} μm | Bregma ML: ${sliceData.bregma.toFixed(2)} mm)`,
         xaxis: xaxis,
         yaxis: yaxis,
         hovermode: 'closest',
-        plot_bgcolor: 'white',
+        plot_bgcolor: '#f8f9fa',
         paper_bgcolor: 'white',
         dragmode: 'pan',
         width: 900,
-        height: 700
+        height: 600
     };
     
     const config = {
@@ -499,13 +499,12 @@ function createPlot() {
     updateSliceInfo();
 }
 
-
 function handleRelayout(eventdata) {
     if (eventdata['xaxis.range[0]'] !== undefined) {
         currentXRange = [eventdata['xaxis.range[0]'], eventdata['xaxis.range[1]']];
         currentYRange = [eventdata['yaxis.range[0]'], eventdata['yaxis.range[1]']];
         
-        const xZoom = templateShape[2] / (currentXRange[1] - currentXRange[0]);
+        const xZoom = templateShape[0] / (currentXRange[1] - currentXRange[0]);
         const yZoom = templateShape[1] / (currentYRange[1] - currentYRange[0]);
         zoomLevel = Math.min(xZoom, yZoom);
         updateZoomIndicator();
@@ -523,7 +522,7 @@ plotDiv.addEventListener('wheel', function(e) {
     if (e.ctrlKey) {
         e.preventDefault();
         
-        let xRange = currentXRange || [0, templateShape[2] - 1];
+        let xRange = currentXRange || [0, templateShape[0] - 1];
         let yRange = currentYRange || [0, templateShape[1] - 1];
         
         const rect = plotDiv.getBoundingClientRect();
@@ -555,9 +554,9 @@ plotDiv.addEventListener('wheel', function(e) {
             newXRange[1] -= newXRange[0];
             newXRange[0] = 0;
         }
-        if (newXRange[1] > templateShape[2] - 1) {
-            newXRange[0] -= (newXRange[1] - (templateShape[2] - 1));
-            newXRange[1] = templateShape[2] - 1;
+        if (newXRange[1] > templateShape[0] - 1) {
+            newXRange[0] -= (newXRange[1] - (templateShape[0] - 1));
+            newXRange[1] = templateShape[0] - 1;
         }
         
         if (newYRange[0] < 0) {
@@ -572,15 +571,15 @@ plotDiv.addEventListener('wheel', function(e) {
         const minWidth = 20;
         if (newXRange[1] - newXRange[0] < minWidth) return;
         
-        if (newXRange[1] - newXRange[0] > templateShape[2]) {
-            newXRange = [0, templateShape[2] - 1];
+        if (newXRange[1] - newXRange[0] > templateShape[0]) {
+            newXRange = [0, templateShape[0] - 1];
             newYRange = [0, templateShape[1] - 1];
         }
         
         currentXRange = newXRange;
         currentYRange = newYRange;
         
-        const xZoom = templateShape[2] / (currentXRange[1] - currentXRange[0]);
+        const xZoom = templateShape[0] / (currentXRange[1] - currentXRange[0]);
         const yZoom = templateShape[1] / (currentYRange[1] - currentYRange[0]);
         zoomLevel = Math.min(xZoom, yZoom);
         updateZoomIndicator();
@@ -599,40 +598,45 @@ function resetZoom() {
     updateZoomIndicator();
     
     Plotly.relayout(plotDiv, {
-        'xaxis.autorange': true,
-        'yaxis.autorange': true
+        'xaxis.range': [0, templateShape[0] - 1],
+        'yaxis.range': [0, templateShape[1] - 1]
     });
 }
 
 function handlePlotClick(data) {
     const point = data.points[0];
     
-    const xPixel = Math.round(point.x);
-    const yPixel = Math.round(point.y);
-    const yPixelOriginal = templateShape[1] - 1 - yPixel;
+    const apPixel = Math.round(point.x);
+    const yPixelPlot = Math.round(point.y);
+    const dvPixel = templateShape[1] - 1 - yPixelPlot;
     
     const sliceData = slicesData[currentSliceIdx];
+    const mlSliceIdx = sliceData.index;
     
-    if (xPixel >= 0 && xPixel < templateShape[2] && 
-        yPixelOriginal >= 0 && yPixelOriginal < templateShape[1]) {
+    if (apPixel >= 0 && apPixel < templateShape[0] &&
+        dvPixel >= 0 && dvPixel < templateShape[1]) {
         
-        const structureId = sliceData.annotation[yPixelOriginal][xPixel];
+        const structureId = sliceData.annotation[apPixel][dvPixel];
         const structureInfo = structureTree[structureId] || {
             name: 'Unknown Region',
             acronym: 'N/A',
             id: structureId
         };
         
-        const ccfAP = sliceData.index * resolution;
-        const ccfDV = yPixelOriginal * resolution;
-        const ccfML = xPixel * resolution;
+        const ccfAP = apPixel * resolution;
+        const ccfDV = dvPixel * resolution;
+        const ccfML = mlSliceIdx * resolution;
         
-        const bregmaAP = sliceData.bregma;
-        const bregmaDV = ccfDV / 1000;
-        const bregmaML = (ccfML - (templateShape[2] * resolution / 2)) / 1000;
+        // Bregma 转换:
+        // AP: 5.4 - (ap_pixel * 0.025) mm
+        // DV: dv_pixel * 0.025 mm
+        // ML: (ml_slice_idx - 228) * 0.025 mm
+        const bregmaAP = 5.4 - (apPixel * 0.025);
+        const bregmaDV = dvPixel * 0.025;
+        const bregmaML = (mlSliceIdx - 228) * 0.025;
         
         currentClick = {
-            pixel: [sliceData.index, yPixelOriginal, xPixel],
+            pixel: [apPixel, dvPixel, mlSliceIdx],
             ccf: [ccfAP, ccfDV, ccfML],
             bregma: [bregmaAP, bregmaDV, bregmaML],
             structure_name: structureInfo.name,
@@ -640,17 +644,13 @@ function handlePlotClick(data) {
             structure_id: structureId
         };
         
-        // 计算当前点击标记的trace索引
-        // 基础trace: 1个模板图像
-        // 可选trace: 轮廓线(如果显示)，高亮区域(如果有)
-        // 当前点击标记总是在这些之后
-        let traceIndex = 1;  // 基础trace: 模板图像
-        if (showContours) traceIndex++;  // 如果显示轮廓线
-        if (searchHighlightedRegion !== null) traceIndex++;  // 如果有高亮区域
+        let traceIndex = 1; // 基础交互层
+        if (showContours) traceIndex++;
+        if (searchHighlightedRegion !== null) traceIndex++;
         
         Plotly.restyle(plotDiv, {
-            x: [[xPixel]],
-            y: [[yPixel]]
+            x: [[apPixel]],
+            y: [[yPixelPlot]]
         }, [traceIndex]);
         
         document.getElementById('confirmBtn').disabled = false;
@@ -664,15 +664,15 @@ function displayClickInfo() {
     
     const t = translations[currentLanguage];
     const info = `
-        <strong>${t.pixelCoord || 'Pixel Coordinates'}:</strong> (${currentClick.pixel[0]}, ${currentClick.pixel[1]}, ${currentClick.pixel[2]})<br>
+        <strong>${t.pixelCoord || 'Pixel Coordinates (AP, DV, ML)'}:</strong> (${currentClick.pixel[0]}, ${currentClick.pixel[1]}, ${currentClick.pixel[2]})<br>
         <strong>${t.ccfCoord || 'CCF Coordinates (μm)'}:</strong><br>
         &nbsp;&nbsp;AP: ${currentClick.ccf[0]} μm<br>
-        &nbsp;&nbsp;DV: ${currentClick.ccf[1]}μm<br>
+        &nbsp;&nbsp;DV: ${currentClick.ccf[1]} μm<br>
         &nbsp;&nbsp;ML: ${currentClick.ccf[2]} μm<br>
         <strong>${t.bregmaCoord || 'Bregma Coordinates (mm)'}:</strong><br>
         &nbsp;&nbsp;AP: ${currentClick.bregma[0].toFixed(2)} mm<br>
         &nbsp;&nbsp;DV: ${currentClick.bregma[1].toFixed(2)} mm<br>
-        &nbsp;&nbsp;ML: ${currentClick.bregma[2].toFixed(2)}mm<br>
+        &nbsp;&nbsp;ML: ${currentClick.bregma[2].toFixed(2)} mm<br>
         <strong>${t.region || 'Region'}:</strong><br>
         &nbsp;&nbsp;${currentClick.structure_name}<br>
         &nbsp;&nbsp;(${currentClick.structure_acronym})<br>
@@ -715,7 +715,7 @@ function finalizeRecord() {
     const t = translations[currentLanguage];
     const noteInfo = currentClick.note ? ` <span class="note-badge">${t.note || 'Note'}</span>` : '';
     document.getElementById('infoContent').innerHTML = 
-        `✓ ${t.point || 'Point'} #${pointId} ${t.recorded || 'Recorded'}!${noteInfo}<br>Bregma AP ${currentClick.bregma[0].toFixed(2)} mm, ${currentClick.structure_acronym}`;
+        `✓ ${t.point || 'Point'} #${pointId} ${t.recorded || 'Recorded'}!${noteInfo}<br>Bregma ML ${currentClick.bregma[2].toFixed(2)} mm, AP ${currentClick.bregma[0].toFixed(2)} mm, ${currentClick.structure_acronym}`;
     
     currentClick = null;
     document.getElementById('confirmBtn').disabled = true;
@@ -726,7 +726,6 @@ function deletePoint(pointId) {
     if (confirm(t.confirmDelete || 'Delete this point?')) {
         recordedPoints = recordedPoints.filter(p => p.id !== pointId);
         
-        // 重新分配ID
         recordedPoints.forEach((p, index) => {
             p.id = index + 1;
         });
@@ -780,10 +779,10 @@ function exportCSV() {
         return;
     }
     
-    let csv = 'ID,Slice,Pixel_AP,Pixel_DV,Pixel_ML,Bregma_AP_mm,Bregma_DV_mm,Bregma_ML_mm,CCF_AP_um,CCF_DV_um,CCF_ML_um,Structure_Acronym,Structure_Name,Structure_ID,Note,Timestamp\n';
+    let csv = 'ID,Slice_ML,Pixel_AP,Pixel_DV,Pixel_ML,Bregma_AP_mm,Bregma_DV_mm,Bregma_ML_mm,CCF_AP_um,CCF_DV_um,CCF_ML_um,Structure_Acronym,Structure_Name,Structure_ID,Note,Timestamp\n';
     
     recordedPoints.forEach(p => {
-        csv += `${p.id},${p.pixel[0]},${p.pixel[0]},${p.pixel[1]},${p.pixel[2]},`;
+        csv += `${p.id},${p.pixel[2]},${p.pixel[0]},${p.pixel[1]},${p.pixel[2]},`;
         csv += `${p.bregma[0].toFixed(2)},${p.bregma[1].toFixed(2)},${p.bregma[2].toFixed(2)},`;
         csv += `${p.ccf[0]},${p.ccf[1]},${p.ccf[2]},`;
         csv += `"${p.structure_acronym}","${p.structure_name}",${p.structure_id},`;
@@ -794,7 +793,7 @@ function exportCSV() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', `brain_atlas_coordinates_${new Date().getTime()}.csv`);
+    link.setAttribute('download', `brain_atlas_coordinates_sagittal_${new Date().getTime()}.csv`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -809,6 +808,7 @@ function exportJSON() {
     
     const exportData = {
         version: '1.0',
+        plane: 'sagittal',
         exportDate: new Date().toISOString(),
         resolution: resolution,
         points: recordedPoints,
@@ -820,7 +820,7 @@ function exportJSON() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', `brain_atlas_data_${new Date().getTime()}.json`);
+    link.setAttribute('download', `brain_atlas_data_sagittal_${new Date().getTime()}.json`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -855,7 +855,6 @@ function importJSON() {
                 
                 if (importData.appearanceSettings) {
                     appearanceSettings = { ...appearanceSettings, ...importData.appearanceSettings };
-                    applyAppearanceSettings();
                 }
                 
                 updatePlot();
@@ -875,7 +874,6 @@ function importJSON() {
 }
 
 function showSettingsModal() {
-    // 加载当前设置到界面
     document.getElementById('currentClickColor').value = appearanceSettings.currentClickColor;
     document.getElementById('recordedPointColor').value = appearanceSettings.recordedPointColor;
     document.getElementById('contourColor').value = appearanceSettings.contourColor;
@@ -906,11 +904,6 @@ function applySettings() {
     updatePlot();
 }
 
-function applyAppearanceSettings() {
-    // 应用导入的设置到界面
-    updatePlot();
-}
-
 function showExportImageModal() {
     exportImageModal.style.display = 'block';
 }
@@ -920,7 +913,7 @@ function hideExportImageModal() {
 }
 
 function getRecordedSliceExportTargets() {
-    return [...new Set(recordedPoints.map(p => p.pixel[0]))]
+    return [...new Set(recordedPoints.map(p => p.pixel[2]))]
         .sort((a, b) => a - b)
         .map(sliceNumber => {
             const sliceIdx = slicesData.findIndex(sliceData => sliceData.index === sliceNumber);
@@ -939,46 +932,41 @@ function getRecordedPointsForSlice(sliceIdx) {
         return [];
     }
 
-    return recordedPoints.filter(p => p.pixel[0] === sliceData.index);
+    return recordedPoints.filter(p => p.pixel[2] === sliceData.index);
 }
 
 function exportImage() {
-    const includeTemplate = document.getElementById('exportWithTemplate').checked;
-    const includeContours = document.getElementById('exportWithContours').checked;
-    const includePoints = document.getElementById('exportWithPoints').checked;
     const currentSliceOnly = document.getElementById('exportCurrentSliceOnly').checked;
     
     hideExportImageModal();
     
     if (currentSliceOnly) {
-        exportSingleSliceImage(currentSliceIdx, includeTemplate, includeContours, includePoints);
+        exportSingleSliceImage(currentSliceIdx);
     } else {
-        exportAllSlicesImages(includeTemplate, includeContours, includePoints);
+        exportAllSlicesImages();
     }
 }
 
-function exportSingleSliceImage(sliceIdx, includeTemplate, includeContours, includePoints) {
+function exportSingleSliceImage(sliceIdx) {
     const sliceData = slicesData[sliceIdx];
     if (!sliceData) {
         return;
     }
     const sliceNumber = sliceData.index;
     
-    // 使用Plotly的toImage功能
     Plotly.toImage(plotDiv, {
         format: 'png',
         width: 900,
-        height: 700
+        height: 600
     }).then(function(dataUrl) {
         const link = document.createElement('a');
         link.href = dataUrl;
-        link.download = `brain_atlas_slice_${sliceNumber}_${new Date().getTime()}.png`;
+        link.download = `brain_atlas_sagittal_slice_${sliceNumber}_${new Date().getTime()}.png`;
         link.click();
     });
 }
 
-function exportAllSlicesImages(includeTemplate, includeContours, includePoints) {
-    // 导出所有有记录点的切片
+function exportAllSlicesImages() {
     const exportTargets = getRecordedSliceExportTargets();
     
     if (exportTargets.length === 0) {
@@ -1006,11 +994,11 @@ function exportAllSlicesImages(includeTemplate, includeContours, includePoints) 
                 Plotly.toImage(plotDiv, {
                     format: 'png',
                     width: 900,
-                    height: 700
+                    height: 600
                 }).then(function(dataUrl) {
                     const link = document.createElement('a');
                     link.href = dataUrl;
-                    link.download = `brain_atlas_slice_${sliceNumber}_${new Date().getTime()}.png`;
+                    link.download = `brain_atlas_sagittal_slice_${sliceNumber}_${new Date().getTime()}.png`;
                     link.click();
                     finalizeExport();
                 }).catch(() => {
@@ -1031,61 +1019,37 @@ function hideExportSvgModal() {
 
 function exportSvg() {
     const currentSliceOnly = document.getElementById('svgCurrentSliceOnly').checked;
-    const includeBackground = document.getElementById('svgIncludeBackground').checked;
     const includePoints = document.getElementById('svgIncludePoints').checked;
     const strokeWidth = parseFloat(document.getElementById('svgStrokeWidth').value);
     
     hideExportSvgModal();
     
     if (currentSliceOnly) {
-        exportSingleSliceSvg(currentSliceIdx, includeBackground, includePoints, strokeWidth);
+        exportSingleSliceSvg(currentSliceIdx, includePoints, strokeWidth);
     } else {
-        exportMultipleSlicesSvg(includeBackground, includePoints, strokeWidth);
+        exportMultipleSlicesSvg(includePoints, strokeWidth);
     }
 }
 
-function exportSingleSliceSvg(sliceIdx, includeBackground, includePoints, strokeWidth) {
+function exportSingleSliceSvg(sliceIdx, includePoints, strokeWidth) {
     const sliceData = slicesData[sliceIdx];
     if (!sliceData) {
         return;
     }
     const sliceNumber = sliceData.index;
-    const width = templateShape[2];
-    const height = templateShape[1];
+    const width = templateShape[0]; // AP = 528
+    const height = templateShape[1]; // DV = 320
     
     let svgContent = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" 
      width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-    <title>Brain Atlas Slice ${sliceNumber}- Bregma ${sliceData.bregma.toFixed(2)}mm</title>
-    <desc>Allen Brain Atlas Coronal Section - Slice ${sliceNumber}</desc>
+    <title>Brain Atlas Sagittal Slice ${sliceNumber} - Bregma ML ${sliceData.bregma.toFixed(2)}mm</title>
+    <desc>Allen Brain Atlas Sagittal Section - Slice ${sliceNumber}</desc>
+
+    <rect width="${width}" height="${height}" fill="#f8f9fa"/>
     
 `;
 
-    // 添加背景模板图像
-    if (includeBackground) {
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        
-        const imageData = ctx.createImageData(width, height);
-        for (let i = 0; i < height; i++) {
-            for (let j = 0; j < width; j++) {
-                const value = sliceData.template[i][j];
-                const idx = (i * width + j) * 4;
-                imageData.data[idx] = value;
-                imageData.data[idx + 1] = value;
-                imageData.data[idx + 2] = value;
-                imageData.data[idx + 3] = 255;
-            }
-        }
-        ctx.putImageData(imageData, 0, 0);
-        
-        const dataUrl = canvas.toDataURL('image/png');
-        svgContent += `    <image x="0" y="0" width="${width}" height="${height}" 
-           xlink:href="${dataUrl}" opacity="0.6"/>\n\n`;
-    }
-    
     // 添加轮廓线
     svgContent += `    <g id="contours" stroke="${appearanceSettings.contourColor}" 
        stroke-width="${strokeWidth}" fill="none" stroke-linecap="round" stroke-linejoin="round">\n`;
@@ -1120,8 +1084,8 @@ function exportSingleSliceSvg(sliceIdx, includeBackground, includePoints, stroke
         if (currentSlicePoints.length > 0) {
             svgContent += `    <g id="recorded-points">\n`;
             currentSlicePoints.forEach(p => {
-                const x = p.pixel[2];
-                const y = templateShape[1] - 1 - p.pixel[1];
+                const x = p.pixel[0]; // AP
+                const y = templateShape[1] - 1 - p.pixel[1]; // Y plot
                 svgContent += `        <circle cx="${x}" cy="${y}" r="${appearanceSettings.recordedPointSize / 2}" 
            fill="${appearanceSettings.recordedPointColor}" stroke="white" stroke-width="1">
             <title>Point #${p.id}: ${p.structure_acronym}${p.note ? ' - ' + p.note : ''}</title>
@@ -1135,12 +1099,11 @@ function exportSingleSliceSvg(sliceIdx, includeBackground, includePoints, stroke
     
     svgContent += `</svg>`;
     
-    // 下载SVG文件
     const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', `brain_atlas_contours_slice_${sliceNumber}_${new Date().getTime()}.svg`);
+    link.setAttribute('download', `brain_atlas_sagittal_contours_slice_${sliceNumber}_${new Date().getTime()}.svg`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -1148,7 +1111,7 @@ function exportSingleSliceSvg(sliceIdx, includeBackground, includePoints, stroke
     URL.revokeObjectURL(url);
 }
 
-function exportMultipleSlicesSvg(includeBackground, includePoints, strokeWidth) {
+function exportMultipleSlicesSvg(includePoints, strokeWidth) {
     const exportTargets = getRecordedSliceExportTargets();
     
     if (exportTargets.length === 0) {
@@ -1158,7 +1121,7 @@ function exportMultipleSlicesSvg(includeBackground, includePoints, strokeWidth) 
     
     exportTargets.forEach(({ sliceIdx }, index) => {
         setTimeout(() => {
-            exportSingleSliceSvg(sliceIdx, includeBackground, includePoints, strokeWidth);
+            exportSingleSliceSvg(sliceIdx, includePoints, strokeWidth);
         }, index * 500);
     });
 }
@@ -1176,7 +1139,7 @@ function updateTable() {
     tbody.innerHTML = recordedPoints.map(p => `
         <tr>
             <td>${p.id}</td>
-            <td>${p.pixel[0]}</td>
+            <td>${p.pixel[2]}</td>
             <td>${p.bregma[0].toFixed(2)}</td>
             <td>${p.bregma[1].toFixed(2)}</td>
             <td>${p.bregma[2].toFixed(2)}</td>
@@ -1196,9 +1159,8 @@ function updateTable() {
 
 function updateSliceInfo() {
     const sliceData = slicesData[currentSliceIdx];
-    const t = translations[currentLanguage];
     document.getElementById('sliceInfo').innerHTML = 
-        `Slice ${sliceData.index} / ${slicesData[slicesData.length-1].index} | Bregma: ${sliceData.bregma.toFixed(2)} mm`;
+        `Slice ${sliceData.index} / ${slicesData[slicesData.length-1].index} | ML: ${sliceData.ccf_ml} μm | Bregma ML: ${sliceData.bregma.toFixed(2)} mm`;
 }
 
 function updatePlot() {
@@ -1210,7 +1172,6 @@ document.getElementById('languageSelect').addEventListener('change', (e) => {
     updateLanguage(e.target.value);
 });
 
-// 搜索功能事件监听
 document.getElementById('searchBtn').addEventListener('click', searchBrainRegion);
 document.getElementById('clearSearchBtn').addEventListener('click', clearSearch);
 document.getElementById('searchInput').addEventListener('keypress', (e) => {
@@ -1234,7 +1195,6 @@ document.getElementById('settingsBtn').addEventListener('click', showSettingsMod
 document.getElementById('exportImageBtn').addEventListener('click', showExportImageModal);
 document.getElementById('exportSvgBtn').addEventListener('click', showExportSvgModal);
 
-// 修改切片滑块事件，同步更新3D视图
 document.getElementById('sliceSlider').addEventListener('input', (e) => {
     currentSliceIdx = parseInt(e.target.value);
     currentClick = null;
@@ -1242,17 +1202,15 @@ document.getElementById('sliceSlider').addEventListener('input', (e) => {
     updatePlot();
 });
 
-// 备注模态框
 document.getElementById('modalConfirmBtn').addEventListener('click', finalizeRecord);
 document.getElementById('modalCancelBtn').addEventListener('click', () => {
     hideNoteModal();
     currentClick = null;
     document.getElementById('confirmBtn').disabled = true;
     
-    // 计算当前点击标记的trace索引
-    let traceIndex = 1;  // 基础trace: 模板图像
-    if (showContours) traceIndex++;  // 如果显示轮廓线
-    if (searchHighlightedRegion !== null) traceIndex++;  // 如果有高亮区域
+    let traceIndex = 1;
+    if (showContours) traceIndex++;
+    if (searchHighlightedRegion !== null) traceIndex++;
 
     Plotly.restyle(plotDiv, {
         x: [[]],
@@ -1260,30 +1218,24 @@ document.getElementById('modalCancelBtn').addEventListener('click', () => {
     }, [traceIndex]);
 });
 
-// 编辑备注模态框
 document.getElementById('editModalConfirmBtn').addEventListener('click', saveEditedNote);
 document.getElementById('editModalCancelBtn').addEventListener('click', () => {
     editNoteModal.style.display = 'none';
     editingPointId = null;
 });
 
-// 导入模态框
 document.getElementById('importModalConfirmBtn').addEventListener('click', importJSON);
 document.getElementById('importModalCancelBtn').addEventListener('click', hideImportModal);
 
-// 设置模态框
 document.getElementById('settingsModalConfirmBtn').addEventListener('click', applySettings);
 document.getElementById('settingsModalCancelBtn').addEventListener('click', hideSettingsModal);
 
-// 导出图像模态框
 document.getElementById('exportImageModalConfirmBtn').addEventListener('click', exportImage);
 document.getElementById('exportImageModalCancelBtn').addEventListener('click', hideExportImageModal);
 
-// 导出SVG模态框
 document.getElementById('exportSvgModalConfirmBtn').addEventListener('click', exportSvg);
 document.getElementById('exportSvgModalCancelBtn').addEventListener('click', hideExportSvgModal);
 
-// 模态框外部点击关闭
 window.addEventListener('click', (e) => {
     if (e.target === noteModal) hideNoteModal();
     if (e.target === editNoteModal) {
@@ -1296,7 +1248,6 @@ window.addEventListener('click', (e) => {
     if (e.target === exportSvgModal) hideExportSvgModal();
 });
 
-// 键盘事件
 noteInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.ctrlKey) {
         finalizeRecord();

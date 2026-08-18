@@ -14,7 +14,7 @@
             <div class="header-content">
                 <div>
                     <h1 id="mainTitle">Mark where you patched</h1>
-                    <p id="subtitle">Allen CCF 3D Mouse Brain Atlas</p>
+                    <p id="subtitle">Allen CCF 3D Mouse Brain Atlas (Sagittal Contours)</p>
                 </div>
                 <div class="language-selector">
                     <select id="languageSelect">
@@ -48,7 +48,7 @@
             <div class="content">
                 <div class="controls">
                     <div class="control-group">
-                        <label id="sliceLabel" for="sliceSlider">Coronal Slice:</label>
+                        <label id="sliceLabel" for="sliceSlider">Sagittal Slice:</label>
                         <div class="slider-container">
                             <input type="range" id="sliceSlider" min="0" class="slider">
                             <div id="sliceInfo" class="slice-info"></div>
@@ -122,7 +122,7 @@
                             <thead>
                                 <tr>
                                     <th>ID</th>
-                                    <th>Slice</th>
+                                    <th>Slice (ML)</th>
                                     <th>AP (mm)</th>
                                     <th>DV (mm)</th>
                                     <th>ML (mm)</th>
@@ -272,10 +272,6 @@
             
             <div class="export-options">
                 <div class="option-item">
-                    <input type="checkbox" id="exportWithTemplate" checked>
-                    <label for="exportWithTemplate">Include Template</label>
-                </div>
-                <div class="option-item">
                     <input type="checkbox" id="exportWithContours" checked>
                     <label for="exportWithContours">Include Contours</label>
                 </div>
@@ -328,13 +324,23 @@
     </div>
 
     <script src="https://cdn.plot.ly/plotly-2.20.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
     <script>
         // 全局变量
         const resolution = {{RESOLUTION}};
-        const templateShape = {{TEMPLATE_SHAPE}};
-        const slicesData = {{SLICES_DATA}};
+        const templateShape = {{TEMPLATE_SHAPE}}; // [528, 320, 456] -> AP, DV, ML
+        const slicesDataCompressed = "{{SLICES_DATA_COMPRESSED}}";
         const structureTree = {{STRUCTURE_TREE}};
         
+        // 解压 slicesData
+        const binaryString = window.atob(slicesDataCompressed);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+        }
+        const decompressedString = pako.inflate(bytes, { to: 'string' });
+        const slicesData = JSON.parse(decompressedString);
+
         {{SCRIPT_CONTENT}}
     </script>
 </body>
