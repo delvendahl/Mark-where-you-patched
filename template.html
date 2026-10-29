@@ -328,13 +328,23 @@
     </div>
 
     <script src="https://cdn.plot.ly/plotly-2.20.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
     <script>
         // 全局变量
         const resolution = {{RESOLUTION}};
         const templateShape = {{TEMPLATE_SHAPE}};
-        const slicesData = {{SLICES_DATA}};
+        const compressedSlicesData = "{{SLICES_DATA_COMPRESSED}}";
         const structureTree = {{STRUCTURE_TREE}};
         
+        // Decompress compressed slices data
+        const binaryString = atob(compressedSlicesData);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+        }
+        const decompressedJson = pako.inflate(bytes, { to: 'string' });
+        const slicesData = JSON.parse(decompressedJson);
+
         {{SCRIPT_CONTENT}}
     </script>
 </body>
